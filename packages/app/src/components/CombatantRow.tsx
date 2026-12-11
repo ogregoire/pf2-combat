@@ -38,9 +38,14 @@ const ACTIVE_INITIATIVE_COLOR = "var(--turn-text)";
 /** Layers the active-entry ring and the target ring as two concentric
  * shadows rather than letting one replace the other, so a combatant that is
  * both active and targeted — a creature can target itself, or the GM may
- * attack the active creature with a readied action — shows both at once. */
-function combinedRing(active: boolean, targeted: boolean): string {
+ * attack the active creature with a readied action — shows both at once.
+ *
+ * A third, innermost layer marks the row whose stat block the centre pane
+ * is showing off-turn, in the ink of a selection — neither the turn's gold
+ * nor the target's hue. */
+function combinedRing(active: boolean, targeted: boolean, viewed: boolean): string {
   const layers: string[] = [];
+  if (viewed) layers.push("inset 0 0 0 1px var(--select)");
   if (active) layers.push(ACTIVE_RING);
   if (targeted) layers.push(`0 0 0 3px ${TARGET_RING}`);
   return layers.length > 0 ? layers.join(", ") : "none";
@@ -48,18 +53,22 @@ function combinedRing(active: boolean, targeted: boolean): string {
 
 /** On a narrow screen there's no hover, so the row's tap is the only way
  * into its popover: the row becomes a disclosure control (aria-expanded).
- * On desktop the popover opens on hover and the row itself does nothing on
- * click — targeting lives in the roll assistant's target picker, not here. */
+ * On desktop the popover opens on hover, and a click anywhere on the row
+ * puts the combatant's stat block in the centre pane (`onView`) — the same
+ * thing its name, a real button there, does for the keyboard. On a narrow
+ * screen the popover carries that button instead.
+ * Targeting lives in the roll assistant's target picker, not here. */
 function rowProps(
   displayName: string,
   narrow: boolean,
   open: boolean,
   onTap: () => void,
+  onView: () => void,
   t: (key: StringKey) => string,
 ): React.HTMLAttributes<HTMLDivElement> {
   // Not interactive on desktop, but still named, so assistive tech (and
   // tests) can tell one row from another.
-  if (!narrow) return { role: "group", "aria-label": displayName };
+  if (!narrow) return { role: "group", "aria-label": displayName, onClick: onView };
   return {
     role: "button",
     tabIndex: 0,
@@ -130,6 +139,59 @@ export function DragGrip({ enabled }: { enabled: boolean }): React.ReactElement 
   );
 }
 
+/** The combatant's name — on desktop, the button that shows its stat block
+ * in the centre pane whoever's turn it is, styled as the plain name it
+ * replaces (its own click stops there, so the row's doesn't fire too). On a
+ * narrow screen the name is the natural place to tap the row open, so it
+ * stays plain text and the popover offers the stat block. */
+function NameButton({
+  name,
+  viewed,
+  defeated,
+  fontSize,
+  narrow,
+  onView,
+}: {
+  name: string;
+  viewed: boolean;
+  defeated: boolean;
+  fontSize?: string;
+  narrow: boolean;
+  onView: () => void;
+}): React.ReactElement {
+  const t = useT();
+  if (narrow) {
+    return (
+      <span style={{ fontSize: fontSize ?? "inherit", fontWeight: 500, textDecoration: defeated ? "line-through" : "none" }}>{name}</span>
+    );
+  }
+  return (
+    <button
+      type="button"
+      aria-label={format(t("VIEW_STATBLOCK_ARIA"), { name })}
+      aria-pressed={viewed}
+      onClick={(e) => {
+        e.stopPropagation();
+        onView();
+      }}
+      style={{
+        fontFamily: "inherit",
+        fontSize: fontSize ?? "inherit",
+        fontWeight: 500,
+        color: "inherit",
+        textAlign: "left",
+        padding: 0,
+        border: "none",
+        background: "none",
+        cursor: "pointer",
+        textDecoration: defeated ? "line-through" : "none",
+      }}
+    >
+      {name}
+    </button>
+  );
+}
+
 function levelLabel(combatant: Combatant, t: (key: StringKey) => string): string {
   return combatant.kind === "pc" ? `${t("PC_PREFIX")} ${combatant.level}` : `${combatant.level}`;
 }
@@ -145,6 +207,8 @@ function StandaloneRow({
   initiativeBeforeDelay,
   active,
   targeted,
+  viewed,
+  onView,
   narrow,
   open,
   onTap,
@@ -158,6 +222,8 @@ function StandaloneRow({
   initiativeBeforeDelay: number | null;
   active: boolean;
   targeted: boolean;
+  viewed: boolean;
+  onView: () => void;
   narrow: boolean;
   open: boolean;
   onTap: () => void;
@@ -186,10 +252,11 @@ function StandaloneRow({
 
   return (
     <div
-      {...rowProps(displayName, narrow, open, onTap, t)}
+      {...rowProps(displayName, narrow, open, onTap, onView, t)}
       {...(drag?.props ?? {})}
       data-active={active}
       data-targeted={targeted}
+      data-viewing={viewed}
       style={{
         display: "flex",
         alignItems: "center",
@@ -199,8 +266,8 @@ function StandaloneRow({
         borderLeft: `3px solid ${borderColor}`,
         background: active ? ACTIVE_BG : "var(--panel-raised)",
         opacity: combatant.defeated ? 0.42 : 1,
-        boxShadow: combinedRing(active, targeted),
-        cursor: narrow ? "pointer" : "default",
+        boxShadow: combinedRing(active, targeted, viewed),
+        cursor: "pointer",
       }}
     >
       <SelectCheckbox name={displayName} checked={selected} onToggle={onToggleSelect} />
@@ -241,9 +308,7 @@ function StandaloneRow({
 
       <div style={{ flexGrow: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: "6px" }}>
-          <span style={{ fontWeight: 500, textDecoration: combatant.defeated ? "line-through" : "none" }}>
-            {displayName}
-          </span>
+          <NameButton name={displayName} viewed={viewed} defeated={combatant.defeated} narrow={narrow} onView={onView} />
           <span style={{ fontSize: "11px", color: "var(--text-faint)" }}>{levelLabel(combatant, t)}</span>
           <AdjustmentBadge combatant={combatant} />
         </div>
@@ -270,6 +335,8 @@ function GroupMemberRow({
   combatant,
   active,
   targeted,
+  viewed,
+  onView,
   narrow,
   open,
   onTap,
@@ -279,6 +346,8 @@ function GroupMemberRow({
   combatant: Combatant;
   active: boolean;
   targeted: boolean;
+  viewed: boolean;
+  onView: () => void;
   narrow: boolean;
   open: boolean;
   onTap: () => void;
@@ -291,9 +360,10 @@ function GroupMemberRow({
   const displayName = resolveCreatureName(combatant.name, i18n, lang);
   return (
     <div
-      {...rowProps(displayName, narrow, open, onTap, t)}
+      {...rowProps(displayName, narrow, open, onTap, onView, t)}
       data-active={active}
       data-targeted={targeted}
+      data-viewing={viewed}
       style={{
         display: "flex",
         alignItems: "center",
@@ -302,17 +372,15 @@ function GroupMemberRow({
         borderRadius: "3px",
         background: active ? ACTIVE_BG : GROUP_BG,
         opacity: combatant.defeated ? 0.42 : 1,
-        boxShadow: combinedRing(active, targeted),
-        cursor: narrow ? "pointer" : "default",
+        boxShadow: combinedRing(active, targeted, viewed),
+        cursor: "pointer",
       }}
     >
       <SelectCheckbox name={displayName} checked={selected} onToggle={onToggleSelect} />
 
       <div style={{ flexGrow: 1, minWidth: 0 }}>
         <div style={{ display: "flex", alignItems: "baseline", gap: "5px" }}>
-          <span style={{ fontSize: "13px", fontWeight: 500, textDecoration: combatant.defeated ? "line-through" : "none" }}>
-            {displayName}
-          </span>
+          <NameButton name={displayName} viewed={viewed} defeated={combatant.defeated} fontSize="13px" narrow={narrow} onView={onView} />
           <span style={{ fontSize: "10.5px", color: "var(--text-faint)" }}>{levelLabel(combatant, t)}</span>
           <AdjustmentBadge combatant={combatant} />
         </div>
@@ -372,6 +440,8 @@ export function CombatantRow({
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const combatant = useEncounter((s) => s.encounter.combatants[id]);
   const targetId = useEncounter((s) => s.encounter.targetId);
+  const viewed = useEncounter((s) => s.viewingId === id);
+  const setViewing = useEncounter((s) => s.setViewing);
   const narrow = useMediaQuery(NARROW_LAYOUT_QUERY);
 
   useEffect(() => () => {
@@ -435,6 +505,10 @@ export function CombatantRow({
   const onTap = (): void => setTapOpen(true);
   const closeTapPopover = (): void => setTapOpen(false);
 
+  // The acting combatant's row leads back to it: setViewing drops the view
+  // rather than "viewing" the one already on screen.
+  const onView = (): void => setViewing(id);
+
   const popoverVisible = narrow ? tapOpen : hovered;
 
   return (
@@ -452,6 +526,8 @@ export function CombatantRow({
           combatant={combatant}
           active={active}
           targeted={targeted}
+          viewed={viewed}
+          onView={onView}
           narrow={narrow}
           open={tapOpen}
           onTap={onTap}
@@ -466,6 +542,8 @@ export function CombatantRow({
           initiativeBeforeDelay={initiativeBeforeDelay}
           active={active}
           targeted={targeted}
+          viewed={viewed}
+          onView={onView}
           narrow={narrow}
           open={tapOpen}
           onTap={onTap}

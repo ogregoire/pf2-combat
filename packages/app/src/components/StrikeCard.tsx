@@ -83,7 +83,8 @@ export function StrikeCard({
   attack: Attack;
   selected: boolean;
   activeRung: number;
-  onSelect: () => void;
+  /** Left out where the Strike is only there to be read. */
+  onSelect?: () => void;
   glossary: Map<string, TraitInfo>;
   /** What the attacker carries: the ladder shows the bonus it leaves —
    * frightened 1 turns +12/+7/+2 into +11/+6/+1, in red. */
@@ -115,7 +116,7 @@ export function StrikeCard({
         background: selected ? SELECTED_BG : "var(--panel-raised)",
         border: `1px solid ${selected ? SELECTED_BORDER : "var(--border-strong)"}`,
         boxShadow: selected ? SELECTED_RING : "none",
-        cursor: "pointer",
+        cursor: onSelect ? "pointer" : "default",
         color: "var(--text)",
       }}
     >

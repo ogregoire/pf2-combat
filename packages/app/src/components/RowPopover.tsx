@@ -338,6 +338,9 @@ export function RowPopover({
     if (h !== panelHeight) setPanelHeight(h);
   });
 
+  const setViewing = useEncounter((s) => s.setViewing);
+  const acting = useEncounter((s) => s.encounter.entries[s.encounter.activeEntryIndex]?.combatantIds[0] === combatantId);
+
   if (!combatant) return null;
 
   const displayName = resolveCreatureName(combatant.name, i18n, lang);
@@ -553,6 +556,32 @@ export function RowPopover({
     >
       {narrow && (
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          {/* A narrow row's tap opens this panel, so the way to the
+              combatant's stat block off-turn is here. Not offered for the
+              acting combatant: the Active tab already shows it. */}
+          {!acting && (
+            <button
+              type="button"
+              aria-label={format(t("VIEW_STATBLOCK_ARIA"), { name: displayName })}
+              onClick={() => {
+                setViewing(combatantId);
+                onClose?.();
+              }}
+              style={{
+                fontFamily: "inherit",
+                fontSize: "13px",
+                fontWeight: 600,
+                padding: "9px 14px",
+                borderRadius: "4px",
+                border: "1px solid var(--border-strong)",
+                background: "var(--panel-raised)",
+                color: "var(--text)",
+                cursor: "pointer",
+              }}
+            >
+              {t("VIEW_STATBLOCK_BUTTON")}
+            </button>
+          )}
           <div style={{ flexGrow: 1 }} />
           <button
             type="button"

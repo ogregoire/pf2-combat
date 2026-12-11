@@ -746,6 +746,11 @@ interface EncounterStore {
   openSaveDialog(request: SaveRequest): void;
   closeSaveDialog(): void;
   players: Player[];
+  /** The combatant whose stat block the centre pane shows instead of the
+   * acting one's, so it can be read off-turn. Never the acting combatant
+   * itself, and back to null whenever the turn moves. Not saved. */
+  viewingId: string | null;
+  setViewing(id: string | null): void;
   lang: Lang;
   setLang(lang: Lang): void;
   addCombatant(seed: CombatantSeed, initiative: number | null, trueInitiative?: number): string;
@@ -862,6 +867,12 @@ export const useEncounter = create<EncounterStore>()(
       set((state) => {
         state.saveRequest = null;
       }),
+    viewingId: null,
+    setViewing: (id) =>
+      set((state) => {
+        const known = id !== null && id in state.encounter.combatants;
+        state.viewingId = known && id !== activeCombatantId(state.encounter) ? id : null;
+      }),
     lang: "en",
 
     dismissEndOfTurnReport: () =>
@@ -971,6 +982,7 @@ export const useEncounter = create<EncounterStore>()(
 
         delete enc.combatants[id];
         if (enc.targetId === id) enc.targetId = null;
+        if (state.viewingId === id) state.viewingId = null;
 
         const remaining: Entry[] = [];
         for (const entry of enc.entries) {
@@ -1669,4 +1681,14 @@ useEncounter.subscribe((state, prev) => {
   const before = activeCombatantId(prev.encounter);
   if (before === undefined || state.encounter.targetId === null) return;
   if (activeCombatantId(state.encounter) !== before) useEncounter.getState().setTarget(null);
+});
+
+// A stat block read off-turn gives way the same way: once the turn moves,
+// the centre pane is the acting combatant's again, so the one on screen can
+// never be mistaken for the one acting. Also dropped when its combatant is
+// gone (a new or loaded encounter).
+useEncounter.subscribe((state, prev) => {
+  if (state.viewingId === null) return;
+  const moved = activeCombatantId(state.encounter) !== activeCombatantId(prev.encounter);
+  if (moved || !(state.viewingId in state.encounter.combatants)) useEncounter.getState().setViewing(null);
 });

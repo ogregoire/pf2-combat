@@ -57,6 +57,24 @@ Three panes.
 - **Centre** — active combatant
 - **Right** (narrower) — turn manager
 
+### Reading a stat block off-turn
+
+The centre pane follows the turn, but the party asks about a monster whenever
+it likes. Clicking a combatant in the list (on a narrow screen, **Stat block**
+in its row's popover) puts that combatant's stat block in the centre column in
+place of the acting one's: defences, details, abilities, Strikes and spells,
+all current for its conditions and elite/weak adjustment.
+
+It is there to be read. Nothing in it spends the turn — no action pips,
+standard actions or Sustain, no Use or Cast — except reactions, which happen
+off-turn by nature. The roll assistant stays with the acting combatant
+throughout.
+
+A strip under the name says it is not that combatant's turn and leads back
+(also Esc, or a click on the acting combatant's row). The view also ends by
+itself the moment the turn moves, so the stat block on screen is never
+mistaken for the one acting. It is not saved with the encounter.
+
 ## Component tree
 
 ```

@@ -41,13 +41,19 @@ function costValue(cost: "1" | "2" | "3" | "free" | "reaction" | "passive"): num
  * between the actions that are. */
 export function ActionList({
   combatant,
-  selectedAttackIndex,
+  selectedAttackIndex = null,
   onSelectAttack,
+  readOnly = false,
   fetchFn,
 }: {
   combatant: Combatant;
-  selectedAttackIndex: number | null;
-  onSelectAttack: (index: number) => void;
+  selectedAttackIndex?: number | null;
+  onSelectAttack?: (index: number) => void;
+  /** The list of a combatant whose turn it isn't, there to be read: no
+   * ability spends the turn's actions or its uses, and a Strike isn't
+   * handed to the roll assistant. Reactions alone stay usable — off-turn
+   * is when they happen. */
+  readOnly?: boolean;
   fetchFn?: FetchFn;
 }): React.ReactElement | null {
   const spendActions = useEncounter((s) => s.spendActions);
@@ -130,6 +136,9 @@ export function ActionList({
         startSustaining(combatant.id, { kind: "action", name: original.name, actionIndex: index });
       }
     };
+    if (readOnly && action.cost !== "reaction") {
+      return { disabled: false, onUse: undefined, usage: usage && { ...usage, onRestore: undefined } };
+    }
     if (action.cost === "reaction") {
       return {
         disabled: blocked || combatant.reactionSpent || !canReact(combatant.conditions),
@@ -201,8 +210,8 @@ export function ActionList({
                 <StrikeCard
                   attack={item.attack}
                   selected={selectedAttackIndex === item.index}
-                  activeRung={activeRung}
-                  onSelect={() => onSelectAttack(item.index)}
+                  activeRung={readOnly ? 0 : activeRung}
+                  onSelect={readOnly || !onSelectAttack ? undefined : () => onSelectAttack(item.index)}
                   glossary={glossary}
                   modifiers={combatant}
                 />

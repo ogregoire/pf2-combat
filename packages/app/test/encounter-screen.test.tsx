@@ -213,11 +213,13 @@ describe("EncounterScreen", () => {
     );
     render(<EncounterScreen />);
 
-    // Clicking a row in the initiative list no longer targets anything —
-    // targeting lives in the roll assistant.
+    // Clicking a row in the initiative list targets nothing — targeting
+    // lives in the roll assistant. It shows that combatant's stat block
+    // instead; back to the Archer whose turn it is.
     const list = within(screen.getByTestId("combatant-list"));
     await user.click(list.getByText("Bandit"));
     expect(useEncounter.getState().encounter.targetId).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Back to Archer" }));
 
     // Archer is active with no target yet: the picker's button stands in for
     // the assistant. Opening it lists Bandit with its defences, and never the

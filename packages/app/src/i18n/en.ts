@@ -74,6 +74,10 @@ export const STRINGS_EN = {
 
   // CombatantRow.tsx
   SHOW_ACTIONS_ARIA: "Show actions for {name}",
+  VIEW_STATBLOCK_ARIA: "Show {name}'s stat block",
+  VIEW_STATBLOCK_BUTTON: "Stat block",
+  VIEWING_NOT_ITS_TURN: "NOT ITS TURN",
+  VIEWING_BACK: "Back to {name}",
   SELECT_FOR_GROUPING_ARIA: "Select {name} for grouping",
 
   // GroupHeader.tsx

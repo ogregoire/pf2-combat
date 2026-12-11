@@ -11,6 +11,8 @@ import { SustainList } from "./SustainList.js";
 import { StandardActions } from "./StandardActions.js";
 import { StatBlockHeader } from "./StatBlockHeader.js";
 import { TurnEconomy } from "./TurnEconomy.js";
+import { ViewingStrip } from "./ViewingStrip.js";
+import { DefenseSummary } from "./DefenseSummary.js";
 import { ActionList } from "./ActionList.js";
 import { RollAssistant } from "./RollAssistant.js";
 import { SaveButton } from "./SaveButton.js";
@@ -23,7 +25,13 @@ import { activeCombatantOf } from "./TurnPrompts.js";
  * combatant is derived the same way TurnPrompts derives it: the first
  * member of the active entry. `addCombatant`/`addMany` now preserve the
  * active entry by identity across a re-sort, so this no longer needs a
- * workaround for combatants added mid-combat. */
+ * workaround for combatants added mid-combat.
+ *
+ * The stat-block column can also show any other combatant (`viewingId`,
+ * set from the initiative list), so its stat block is at hand when it is
+ * not its turn: the whole block with its defences, to read rather than to
+ * act from — nothing there spends the turn. The roll assistant column
+ * stays the acting combatant's throughout. */
 export function ActiveCombatant({ fetchFn }: { fetchFn?: FetchFn } = {}): React.ReactElement | null {
   const entries = useEncounter((s) => s.encounter.entries);
   const activeEntryIndex = useEncounter((s) => s.encounter.activeEntryIndex);
@@ -33,6 +41,20 @@ export function ActiveCombatant({ fetchFn }: { fetchFn?: FetchFn } = {}): React.
   const narrow = useMediaQuery(NARROW_LAYOUT_QUERY);
 
   const combatant = activeCombatantOf(entries, activeEntryIndex, combatants);
+  const viewingId = useEncounter((s) => s.viewingId);
+  const setViewing = useEncounter((s) => s.setViewing);
+  const viewed = viewingId !== null && viewingId !== combatant?.id ? combatants[viewingId] : undefined;
+  // The one whose stat block is on screen.
+  const shown = viewed ?? combatant;
+  const viewing = viewed !== undefined;
+  useEffect(() => {
+    if (!viewing) return undefined;
+    const onKey = (e: KeyboardEvent): void => {
+      if (e.key === "Escape") setViewing(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [viewing, setViewing]);
   // Tagged with the combatant it was made for: this component stays mounted
   // as turns pass, and the index alone would select whatever Strike the next
   // combatant has in the same slot.
@@ -45,11 +67,11 @@ export function ActiveCombatant({ fetchFn }: { fetchFn?: FetchFn } = {}): React.
   const combatantI18n = useCombatantI18n(combatant ?? { i18n: null, creatureId: undefined });
   // A combatant saved by an older version of the app has no `spellcasting`
   // at all, or spell rows without a `slug` (so their rules text can't be
-  // fetched): read the spells back from the creature record once it is the
-  // one acting.
+  // fetched): read the spells back from the creature record once its stat
+  // block is the one on screen.
   const backfillSpellcasting = useEncounter((s) => s.backfillSpellcasting);
-  const missingSpellsFor = combatant && spellcastingIsStale(combatant) ? combatant.creatureId : undefined;
-  const combatantId = combatant?.id;
+  const missingSpellsFor = shown && spellcastingIsStale(shown) ? shown.creatureId : undefined;
+  const combatantId = shown?.id;
   useEffect(() => {
     if (missingSpellsFor === undefined || combatantId === undefined) return;
     let cancelled = false;
@@ -64,7 +86,7 @@ export function ActiveCombatant({ fetchFn }: { fetchFn?: FetchFn } = {}): React.
   }, [missingSpellsFor, combatantId, fetchFn, backfillSpellcasting]);
   const targetI18n = useCombatantI18n(rawTarget ?? { i18n: null, creatureId: undefined });
 
-  if (!combatant) return null;
+  if (!combatant || !shown) return null;
 
   // Resolved to French so the roll assistant's TARGET panel never names the
   // one combatant on screen still in English while everything around it is
@@ -110,8 +132,8 @@ export function ActiveCombatant({ fetchFn }: { fetchFn?: FetchFn } = {}): React.
       >
         {/* Name, then the turn's controls — actions left, Strikes, Next —
             fixed above everything that scrolls, the stat block included. */}
-        <StatBlockHeader combatant={combatant} />
-        <TurnEconomy combatant={combatant} narrow={narrow} />
+        <StatBlockHeader combatant={shown} />
+        {viewed ? <ViewingStrip acting={combatant} narrow={narrow} /> : <TurnEconomy combatant={combatant} narrow={narrow} />}
         <div
           style={{
             flexGrow: 1,
@@ -125,16 +147,29 @@ export function ActiveCombatant({ fetchFn }: { fetchFn?: FetchFn } = {}): React.
             gap: "18px",
           }}
         >
-          <CreatureDetails combatant={combatant} fetchFn={fetchFn} />
-          <SustainList combatant={combatant} fetchFn={fetchFn} />
-          <StandardActions combatant={combatant} fetchFn={fetchFn} />
-          <ActionList
-            combatant={combatant}
-            selectedAttackIndex={selectedAttackIndex}
-            onSelectAttack={(index) => setSelection({ combatantId: combatant.id, index })}
-            fetchFn={fetchFn}
-          />
-          <SpellList combatant={combatant} fetchFn={fetchFn} />
+          {viewed ? (
+            <>
+              <div data-testid="viewed-defenses">
+                <DefenseSummary combatant={viewed} />
+              </div>
+              <CreatureDetails combatant={viewed} fetchFn={fetchFn} />
+              <ActionList combatant={viewed} readOnly fetchFn={fetchFn} />
+              <SpellList combatant={viewed} readOnly fetchFn={fetchFn} />
+            </>
+          ) : (
+            <>
+              <CreatureDetails combatant={combatant} fetchFn={fetchFn} />
+              <SustainList combatant={combatant} fetchFn={fetchFn} />
+              <StandardActions combatant={combatant} fetchFn={fetchFn} />
+              <ActionList
+                combatant={combatant}
+                selectedAttackIndex={selectedAttackIndex}
+                onSelectAttack={(index) => setSelection({ combatantId: combatant.id, index })}
+                fetchFn={fetchFn}
+              />
+              <SpellList combatant={combatant} fetchFn={fetchFn} />
+            </>
+          )}
         </div>
       </div>
 

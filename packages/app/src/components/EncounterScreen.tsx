@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Creature } from "@pf2/schema";
 import type { FetchFn } from "../data/catalog.js";
 import { loadCreature } from "../data/creatures.js";
@@ -377,6 +377,12 @@ export function EncounterScreen({
   const [drawer, setDrawer] = useState<DrawerKind>(null);
   const narrow = useMediaQuery(NARROW_LAYOUT_QUERY);
   const [activeTab, setActiveTab] = useState<TabKind>("list");
+  // Asking for a combatant's stat block from the list is asking to see it:
+  // on the narrow layout that means the tab it is shown on.
+  const viewingId = useEncounter((s) => s.viewingId);
+  useEffect(() => {
+    if (viewingId !== null) setActiveTab("active");
+  }, [viewingId]);
 
   const entries = useEncounter((s) => s.encounter.entries);
   const activeEntryIndex = useEncounter((s) => s.encounter.activeEntryIndex);

@@ -202,6 +202,7 @@ function SpellRowView({
   showEntry,
   expanded,
   onToggle,
+  readOnly,
   glossary,
   fetchFn,
 }: {
@@ -211,6 +212,7 @@ function SpellRowView({
   showEntry: boolean;
   expanded: boolean;
   onToggle: () => void;
+  readOnly: boolean;
   glossary: Map<string, TraitInfo>;
   fetchFn?: FetchFn;
 }): React.ReactElement {
@@ -252,7 +254,7 @@ function SpellRowView({
   const rankText = format(t(row.spell.cantrip ? "SPELL_CANTRIP" : "SPELL_RANK"), { rank: row.spell.rank });
 
   let controls: React.ReactNode = null;
-  if (row.limit.kind !== "constant") {
+  if (row.limit.kind !== "constant" && (!readOnly || row.cost.kind === "reaction")) {
     if (row.cost.kind === "actions") {
       const { min, max } = row.cost;
       const counts = Array.from({ length: max - min + 1 }, (_, i) => min + i);
@@ -315,7 +317,7 @@ function SpellRowView({
           {limitText !== null && <span style={badgeStyle}>{limitText}</span>}
           {showEntry && <span style={{ fontSize: "10.5px", color: "var(--text-faint)" }}>{entryLabel(row.entry, t)}</span>}
         </div>
-        {spent > 0 && (
+        {spent > 0 && !readOnly && (
           <button
             type="button"
             aria-label={format(t("UNDO_CAST_ARIA"), { name })}
@@ -355,7 +357,16 @@ function SpellRowView({
  * enforces PF2's limits — slots, prepared copies, daily uses, Focus Points
  * — and spends the actions it costs; nothing else limits casting several
  * spells in one turn. */
-export function SpellList({ combatant, fetchFn }: { combatant: Combatant; fetchFn?: FetchFn }): React.ReactElement | null {
+export function SpellList({
+  combatant,
+  readOnly = false,
+  fetchFn,
+}: {
+  combatant: Combatant;
+  /** Off-turn, to be read: only a reaction spell can still be cast. */
+  readOnly?: boolean;
+  fetchFn?: FetchFn;
+}): React.ReactElement | null {
   const t = useT();
   const glossary = useTraitGlossary(fetchFn);
   const lang = useEncounter((s) => s.lang);
@@ -427,6 +438,7 @@ export function SpellList({ combatant, fetchFn }: { combatant: Combatant; fetchF
               showEntry={spellcasting.length > 1}
               expanded={expanded === key}
               onToggle={() => setExpanded((prev) => (prev === key ? null : key))}
+              readOnly={readOnly}
               glossary={glossary}
               fetchFn={fetchFn}
             />

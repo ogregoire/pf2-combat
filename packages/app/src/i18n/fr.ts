@@ -76,6 +76,10 @@ export const STRINGS_FR: Record<keyof typeof STRINGS_EN, string> = {
 
   // CombatantRow.tsx
   SHOW_ACTIONS_ARIA: "Afficher les actions de {name}",
+  VIEW_STATBLOCK_ARIA: "Afficher le bloc de statistiques de {name}",
+  VIEW_STATBLOCK_BUTTON: "Bloc de stats",
+  VIEWING_NOT_ITS_TURN: "PAS SON TOUR",
+  VIEWING_BACK: "Revenir à {name}",
   SELECT_FOR_GROUPING_ARIA: "Sélectionner {name} pour le groupement",
 
   // GroupHeader.tsx
