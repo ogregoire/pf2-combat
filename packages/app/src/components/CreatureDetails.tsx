@@ -89,7 +89,9 @@ export function CreatureDetails({ combatant, fetchFn }: { combatant: Combatant; 
     .map(([slug, value]) => ({ slug, name: vocab.name("skills", slug), value }))
     .sort((a, b) => compareLocalized(a.name, b.name, lang));
   // The skills its stat block leaves out: untrained, so the bare attribute
-  // modifier (Monster Core, Skills) — moved by elite/weak and conditions
+  // modifier, as upstream computes an NPC's (foundryvtt/pf2e, NPCPF2e's
+  // prepareSkills: `skill?.base ?? abilities[attribute].mod`) — moved by
+  // elite/weak, which upstream applies to that base too, and by conditions
   // like the listed ones. Behind a "more" label, since they are asked for
   // rarely; in the display language's alphabetical order, like the list.
   const abilityMods = creature.abilityMods;
