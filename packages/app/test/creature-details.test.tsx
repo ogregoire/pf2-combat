@@ -71,6 +71,20 @@ describe("CreatureDetails", () => {
     expect(spans.some((s) => s.style.color === "var(--ok)")).toBe(true);
   });
 
+  it("offers the skills the stat block leaves out behind a hoverable 'more', alphabetically, at the attribute modifier", async () => {
+    const id = add();
+    useEncounter.getState().setAdjustment(id, "elite");
+    render(<ActiveCombatant fetchFn={fetchFn} />);
+    await waitFor(() => expect(screen.getByTestId("creature-details").textContent).toContain("Aklo, Common"));
+    expect(screen.getByTestId("creature-details").textContent).toContain("Stealth +19, more…");
+    const lines = screen.getByTestId("other-skills").getAttribute("data-hover")!.split("\n");
+    expect(lines.slice(0, 2)).toEqual(["Other skills (untrained)", ""]);
+    // The 14 skills not listed: no Acrobatics or Stealth; Int +4, Str +0, Cha +4, each with the elite +2.
+    expect(lines.slice(2)).toHaveLength(14);
+    expect(lines.slice(2, 5)).toEqual(["arcana +6", "athletics +2", "crafting +6"]);
+    expect(lines.some((l) => /acrobatics|stealth/i.test(l))).toBe(false);
+  });
+
   it("reads in French, with distances in metres, falling back to English names", async () => {
     useEncounter.getState().setLang("fr");
     add();

@@ -165,6 +165,8 @@ export const STRINGS_FR: Record<keyof typeof STRINGS_EN, string> = {
   STATBLOCK_PERCEPTION: "Perception",
   STATBLOCK_LANGUAGES: "Langues",
   STATBLOCK_SKILLS: "Compétences",
+  STATBLOCK_MORE_SKILLS: "plus…",
+  STATBLOCK_OTHER_SKILLS: "Autres compétences (non qualifié)",
   STATBLOCK_SPEED: "Vitesse",
   STATBLOCK_ITEMS: "Objets",
   STATBLOCK_ADJUSTED_NOTE: "La Perception et les compétences incluent l’ajustement de {step}.",

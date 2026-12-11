@@ -6,7 +6,7 @@ import { useTraitGlossary } from "../hooks/useTraitGlossary.js";
 import { useVocabulary } from "../hooks/useVocabulary.js";
 import { format, useT, type StringKey } from "../i18n/index.js";
 import { compareLocalized } from "../rules/compare.js";
-import { CHECKS, skillChecks, type Selector } from "../rules/conditions.js";
+import { CHECKS, SKILL_ATTRIBUTES, skillChecks, type Selector } from "../rules/conditions.js";
 import { modifiersFor } from "../rules/effects.js";
 import { formatDistance } from "../rules/distance.js";
 import { resolveModifiers, type Modifier } from "../rules/modifiers.js";
@@ -88,6 +88,22 @@ export function CreatureDetails({ combatant, fetchFn }: { combatant: Combatant; 
   const skills = Object.entries(creature.skills ?? {})
     .map(([slug, value]) => ({ slug, name: vocab.name("skills", slug), value }))
     .sort((a, b) => compareLocalized(a.name, b.name, lang));
+  // The skills its stat block leaves out: untrained, so the bare attribute
+  // modifier (Monster Core, Skills) — moved by elite/weak and conditions
+  // like the listed ones. Behind a "more" label, since they are asked for
+  // rarely; in the display language's alphabetical order, like the list.
+  const abilityMods = creature.abilityMods;
+  const otherSkills = abilityMods
+    ? Object.entries(SKILL_ATTRIBUTES)
+        .filter(([slug]) => !(slug in (creature.skills ?? {})))
+        .map(([slug, attribute]) => ({
+          name: vocab.name("skills", slug),
+          value: adjusted(abilityMods[attribute] ?? 0, skillChecks(slug)).value,
+        }))
+        .sort((a, b) => compareLocalized(a.name, b.name, lang))
+    : [];
+  const otherSkillsHover =
+    otherSkills.length > 0 ? [t("STATBLOCK_OTHER_SKILLS"), "", ...otherSkills.map((s) => `${s.name} ${signed(s.value)}`)].join("\n") : null;
   const speeds = (creature.speeds ?? []).map((s) =>
     s.type === "land" ? formatDistance(s.value, lang) : `${vocab.name("speeds", s.type).toLowerCase()} ${formatDistance(s.value, lang)}`,
   );
@@ -122,7 +138,7 @@ export function CreatureDetails({ combatant, fetchFn }: { combatant: Combatant; 
       {languages.length > 0 && (
         <Line label={label("STATBLOCK_LANGUAGES")}>{languages.map((l) => vocab.name("languages", l)).join(", ")}</Line>
       )}
-      {skills.length > 0 && (
+      {(skills.length > 0 || otherSkillsHover !== null) && (
         <Line label={label("STATBLOCK_SKILLS")}>
           {skills.map((s, i) => (
             <span key={s.name}>
@@ -130,6 +146,19 @@ export function CreatureDetails({ combatant, fetchFn }: { combatant: Combatant; 
               {s.name} {number(adjusted(s.value, skillChecks(s.slug)), s.name)}
             </span>
           ))}
+          {otherSkillsHover !== null && (
+            <>
+              {skills.length > 0 && ", "}
+              <span
+                data-testid="other-skills"
+                tabIndex={0}
+                {...hover(otherSkillsHover)}
+                style={{ textDecoration: "underline dotted", textUnderlineOffset: "2px", cursor: "help", color: "var(--text-faint)" }}
+              >
+                {t("STATBLOCK_MORE_SKILLS")}
+              </span>
+            </>
+          )}
         </Line>
       )}
       {creature.abilityMods && (

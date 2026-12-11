@@ -48,7 +48,7 @@ export const CHECKS = {
 } as const satisfies Record<string, readonly Selector[]>;
 
 /** Player Core's skill attributes. Lore skills are Intelligence. */
-const SKILL_ATTRIBUTES: Record<string, Attribute> = {
+export const SKILL_ATTRIBUTES: Record<string, Attribute> = {
   acrobatics: "dex", arcana: "int", athletics: "str", crafting: "int", deception: "cha",
   diplomacy: "cha", intimidation: "cha", medicine: "wis", nature: "wis", occultism: "int",
   performance: "cha", religion: "wis", society: "int", stealth: "dex", survival: "wis",

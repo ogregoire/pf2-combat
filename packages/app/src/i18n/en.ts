@@ -163,6 +163,8 @@ export const STRINGS_EN = {
   STATBLOCK_PERCEPTION: "Perception",
   STATBLOCK_LANGUAGES: "Languages",
   STATBLOCK_SKILLS: "Skills",
+  STATBLOCK_MORE_SKILLS: "more…",
+  STATBLOCK_OTHER_SKILLS: "Other skills (untrained)",
   STATBLOCK_SPEED: "Speed",
   STATBLOCK_ITEMS: "Items",
   STATBLOCK_ADJUSTED_NOTE: "Perception and skills include the {step} adjustment.",
